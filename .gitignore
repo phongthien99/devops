@@ -1,0 +1,11 @@
+# Gitea runtime data
+docker-compose/gittea/gitea/
+
+# Zot registry data (image layers, sessions)
+docker-compose/zot/data/
+
+# TLS private keys
+docker-compose/zot/certs/*.key
+
+# Woodpecker secrets (nếu tách ra file .env)
+docker-compose/woodpecker/.env
