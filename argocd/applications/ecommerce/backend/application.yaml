@@ -1,0 +1,33 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: ecommerce-backend
+  namespace: argocd
+spec:
+  project: ecommerce
+  source:
+    repoURL: http://gitea:3000/devops/gitops.git
+    targetRevision: main
+    path: argocd/applications/ecommerce/backend/chart
+    helm:
+      values: |
+        image:
+          repository: zot.local/ecommerce/backend
+          tag: latest
+        ingress:
+          enabled: true
+          ingressClassName: traefik
+          hosts:
+            - host: api.ecommerce.local
+              paths:
+                - path: /
+                  pathType: Prefix
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: ecommerce-backend
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

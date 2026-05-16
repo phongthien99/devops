@@ -1,0 +1,20 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: ecommerce
+  namespace: argocd
+spec:
+  description: Ecommerce application project
+  sourceRepos:
+    - '*'
+  destinations:
+    - namespace: ecommerce-backend
+      server: https://kubernetes.default.svc
+    - namespace: ecommerce-frontend
+      server: https://kubernetes.default.svc
+  clusterResourceWhitelist:
+    - group: '*'
+      kind: '*'
+  namespaceResourceWhitelist:
+    - group: '*'
+      kind: '*'
