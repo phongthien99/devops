@@ -290,24 +290,79 @@ kubectl rollout status deployment/argocd-server -n argocd
 
 ```
 argocd/
-├── bootstrap/
-│   ├── install.sh       # Script tự động hoá bootstrap
-│   ├── install.yaml     # ArgoCD stable manifest (local copy)
-│   └── root-app.yaml    # App of Apps — apply 1 lần duy nhất
-├── projects/
-│   ├── platform-project.yaml
-│   └── ecommerce-project.yaml
-└── applications/
-    ├── platform/
+├── bootstrap/                        # Cài đặt thủ công 1 lần duy nhất
+│   ├── install.sh                    # Script tự động hoá toàn bộ bootstrap
+│   ├── install.yaml                  # ArgoCD stable manifest (local, không cần internet)
+│   └── root-app.yaml                 # App of Apps — kubectl apply 1 lần rồi GitOps tự lo
+│
+├── projects/                         # Phân vùng quyền hạn trong ArgoCD
+│   ├── platform-project.yaml         # Project "platform": chứa Traefik, ArgoCD ingress
+│   └── demo-project.yaml             # Project "demo": chứa các app thử nghiệm
+│
+└── applications/                     # Mỗi thư mục con = 1 ArgoCD Application
+    ├── platform/                     # Nhóm: hạ tầng nền tảng
     │   ├── argocd/
-    │   │   ├── application.yaml   # Quản lý ArgoCD ingress
+    │   │   ├── application.yaml      # App "argocd-ingress" — quản lý ingress cho ArgoCD UI
     │   │   └── manifests/
-    │   │       └── ingress.yaml   # IngressRouteTCP passthrough argocd.local
+    │   │       └── ingress.yaml      # IngressRouteTCP passthrough → argocd.local:7443
     │   └── traefik/
-    │       ├── application.yaml
-    │       ├── values.yaml
-    │       └── chart/
-    └── ecommerce/
-        ├── backend/application.yaml
-        └── frontend/application.yaml
+    │       ├── application.yaml      # App "traefik" — deploy Traefik bằng Helm chart
+    │       ├── values.yaml           # Helm values: entrypoints, nodePort, LoadBalancer
+    │       └── chart/                # Traefik Helm chart (local, version cố định)
+    └── demo/                         # Nhóm: ứng dụng thử nghiệm
+        └── whoami/
+            ├── application.yaml      # App "whoami" — deploy vào namespace "demo"
+            └── manifests/            # Raw manifest: Deployment + Service + Ingress
 ```
+
+---
+
+## Vai trò từng thành phần
+
+### `bootstrap/` — Khởi động một lần
+
+| File | Nhiệm vụ |
+|------|----------|
+| `install.sh` | Tự động cài ArgoCD, kết nối Gitea repo, apply root-app |
+| `install.yaml` | ArgoCD manifest bản stable, lưu local để cài offline |
+| `root-app.yaml` | App of Apps — điểm khởi đầu của toàn bộ GitOps, apply thủ công 1 lần |
+
+> Sau khi `root-app` chạy, mọi thay đổi trong `projects/` và `applications/` chỉ cần **git push** — ArgoCD tự sync.
+
+---
+
+### `projects/` — Phân vùng quyền hạn
+
+AppProject trong ArgoCD giống như "namespace" cho các Application — kiểm soát repo nào được dùng, namespace nào được deploy vào.
+
+| File | Project | Cho phép deploy vào namespace |
+|------|---------|-------------------------------|
+| `platform-project.yaml` | `platform` | `traefik`, `argocd` |
+| `demo-project.yaml` | `demo` | `demo` |
+
+---
+
+### `applications/platform/` — Hạ tầng nền tảng
+
+Các app trong nhóm này phải chạy trước để các app khác có thể truy cập được.
+
+**`traefik/`**
+- Deploy Traefik Ingress Controller bằng Helm chart local
+- `values.yaml` cấu hình: entrypoint `web(:80)` và `websecure(:443)`, NodePort cố định
+- Là **tiền đề** để ArgoCD ingress và các app khác có thể truy cập qua domain
+
+**`argocd/`**
+- Quản lý `IngressRouteTCP` cho ArgoCD UI
+- `ingress.yaml`: TLS passthrough trên `argocd.local:7443` → argocd-server tự xử lý HTTPS
+- Tách riêng khỏi `root-app` để tránh SharedResourceWarning
+
+---
+
+### `applications/demo/` — Ứng dụng thử nghiệm
+
+App mẫu để test Ingress, deploy flow, GitOps hoạt động đúng chưa.
+
+**`whoami/`**
+- Deploy container `traefik/whoami` — trả về thông tin request (IP, header, hostname)
+- Dùng để verify Traefik routing hoạt động đúng
+- Raw manifest (không dùng Helm): `Deployment` + `Service` + `Ingress`
