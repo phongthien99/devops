@@ -1,35 +1,41 @@
 # Hướng Dẫn Triển Khai ArgoCD
 
-Hướng dẫn này triển khai ArgoCD trên k3d cluster và bootstrap GitOps bằng `root-app.yaml`. Ở giai đoạn đầu chỉ dùng `port-forward` để truy cập — **chưa cần cấu hình ingress**.
+Hướng dẫn này triển khai ArgoCD trên k3d cluster và bootstrap GitOps bằng `root-app.yaml`. Giai đoạn đầu dùng `port-forward` để truy cập, sau khi Traefik sync xong thì truy cập qua domain.
 
 ---
 
 ## Kiến trúc tổng quan
 
 ```
-┌─────────────────────────────────────────────────────┐
-│                  k3d cluster                        │
-│                                                     │
-│  ┌──────────────┐    sync     ┌──────────────────┐  │
-│  │   ArgoCD     │ ──────────► │  Traefik         │  │
-│  │  :8080       │    sync     │  (Ingress class) │  │
-│  │              │ ──────────► │  ArgoCD Ingress  │  │
-│  └──────────────┘    sync     │  Apps...         │  │
-│         ▲            ──────►  └──────────────────┘  │
-│         │ pull                                       │
-└─────────┼───────────────────────────────────────────┘
-          │
-┌─────────▼───────────┐
-│  Gitea (Docker)     │
-│  gitops repo        │
-│  http://gitea:3000  │
-└─────────────────────┘
+Browser
+  │
+  │ HTTPS (port 7443)
+  ▼
+k3d loadbalancer (7443 → 443)
+  │
+  │ raw TCP (TLS passthrough)
+  ▼
+Traefik websecure — đọc SNI, không terminate TLS
+  │
+  │ TCP passthrough (HostSNI: argocd.local)
+  ▼
+argocd-server:443 → container:8080 (HTTPS native)
+  │
+  │ pull manifest
+  ▼
+Gitea (Docker) — http://gitea:3000/giangnt/gitops.git
 ```
 
+**Tại sao dùng IngressRouteTCP passthrough:**
+- Traefik chuyển thẳng TCP, không terminate TLS
+- argocd-server tự xử lý TLS bằng cert của nó
+- gRPC (argocd CLI) hoạt động tự nhiên không cần route riêng
+- Không cần patch `--insecure` vào argocd-server
+
 **Luồng bootstrap:**
-1. Cài ArgoCD bằng `kubectl apply`
-2. Apply `root-app.yaml` — ArgoCD bắt đầu tự sync mọi thứ từ Gitea
-3. ArgoCD tự deploy: Traefik → ArgoCD Ingress → các app khác
+1. Cài ArgoCD từ `install.yaml` local
+2. Apply `root-app.yaml` — ArgoCD tự sync mọi thứ từ Gitea
+3. ArgoCD deploy: Traefik → `IngressRouteTCP` argocd.local → các app khác
 
 ---
 
@@ -73,17 +79,18 @@ Script thực hiện lần lượt:
 
 | Bước | Hành động |
 |------|-----------|
-| 1 | Cài ArgoCD vào namespace `argocd` |
-| 2 | Chờ tất cả deployment sẵn sàng (tối đa 5 phút) |
-| 3 | Lấy mật khẩu `admin` từ secret |
-| 4 | Mở `port-forward` nền lên `localhost:8080` |
-| 5 | Đăng nhập ArgoCD CLI |
-| 6 | Kết nối Gitea repo |
-| 7 | Apply `root-app.yaml` — bắt đầu sync toàn bộ |
+| 1 | Tạo namespace `argocd` |
+| 2 | Cài ArgoCD từ `install.yaml` local |
+| 3 | Chờ tất cả deployment sẵn sàng (tối đa 5 phút) |
+| 4 | Lấy mật khẩu `admin` từ secret |
+| 5 | Mở `port-forward` nền lên `localhost:8080` |
+| 6 | Đăng nhập ArgoCD CLI |
+| 7 | Kết nối Gitea repo |
+| 8 | Apply `root-app.yaml` — bắt đầu sync toàn bộ |
 
-Sau khi chạy xong, script in ra mật khẩu admin và truy cập vào **https://localhost:8080**.
+Sau khi chạy xong, script in ra mật khẩu admin. Truy cập tạm thời tại **https://localhost:8080**.
 
-> Browser sẽ cảnh báo certificate tự ký — bấm **Advanced → Accept** để tiếp tục.
+> Browser cảnh báo certificate tự ký — bấm **Advanced → Accept** để tiếp tục.
 
 ---
 
@@ -140,65 +147,40 @@ ArgoCD sẽ tự động sync và tạo ra:
 | Application | Namespace | Mô tả |
 |-------------|-----------|-------|
 | `traefik` | `traefik` | Ingress controller |
-| `argocd-ingress` | `argocd` | Ingress cho ArgoCD UI |
+| `argocd-ingress` | `argocd` | IngressRouteTCP cho argocd.local |
 | `ecommerce-backend` | `ecommerce-backend` | Backend service |
 | `ecommerce-frontend` | `ecommerce-frontend` | Frontend service |
 
 Theo dõi quá trình sync:
 
 ```bash
-# Xem tất cả Application
 kubectl get applications -n argocd
-
-# Hoặc dùng CLI
 argocd app list
 ```
 
 Kết quả mong đợi sau vài phút:
 
 ```
-NAME              CLUSTER                         NAMESPACE   STATUS  HEALTH
-root-app          https://kubernetes.default.svc  argocd      Synced  Healthy
-traefik           https://kubernetes.default.svc  traefik     Synced  Healthy
-argocd-ingress    https://kubernetes.default.svc  argocd      Synced  Healthy
+NAME              STATUS  HEALTH
+root-app          Synced  Healthy
+traefik           Synced  Healthy
+argocd-ingress    Synced  Healthy
 ```
 
 ---
 
-## Bước 6 — Kiểm tra
+## Truy cập ArgoCD sau khi ingress sync xong
 
-```bash
-# Kiểm tra Traefik đã chạy
-kubectl get pods -n traefik
-
-# Kiểm tra ingress của ArgoCD
-kubectl get ingress -n argocd
-
-# Xem tất cả application trong ArgoCD
-argocd app list
-```
-
-### Sync thủ công nếu cần
-
-```bash
-# Sync root-app
-argocd app sync root-app
-
-# Sync một app cụ thể
-argocd app sync traefik
-```
-
----
-
-## Sau khi có ingress
-
-Khi `argocd-ingress` application đã sync thành công, Traefik sẽ route traffic đến ArgoCD. Thêm vào `/etc/hosts`:
+Thêm vào `/etc/hosts`:
 
 ```bash
 sudo sh -c 'echo "127.0.0.1 argocd.local" >> /etc/hosts'
 ```
 
-Truy cập ArgoCD qua: **http://argocd.local:7080** (port k3d đã map `7080 → 80`)
+Truy cập: **https://argocd.local:7443**
+
+> k3d map `7443 → 443`, Traefik passthrough TLS thẳng đến argocd-server.  
+> Browser cảnh báo self-signed cert của argocd-server — bấm Accept để vào.
 
 Lúc này không cần `port-forward` nữa.
 
@@ -217,10 +199,14 @@ rpc error: dial tcp: lookup gitea: no such host
 **Fix:** Thêm entry DNS vào CoreDNS:
 
 ```bash
+# Lấy IP của Gitea container
+docker inspect gitea --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}'
+
+# Sửa CoreDNS configmap
 kubectl edit configmap coredns -n kube-system
 ```
 
-Thêm vào block `data.Corefile`:
+Thêm vào block `data.Corefile` (trước dòng `forward`):
 
 ```
 hosts {
@@ -228,14 +214,6 @@ hosts {
     fallthrough
 }
 ```
-
-Lấy IP của Gitea container:
-
-```bash
-docker inspect gitea | grep -i ipaddress
-```
-
-Restart CoreDNS:
 
 ```bash
 kubectl rollout restart deployment coredns -n kube-system
@@ -249,9 +227,9 @@ kubectl rollout restart deployment coredns -n kube-system
 application references project platform which does not exist
 ```
 
-**Nguyên nhân:** `root-app.yaml` sync cả Projects và Applications cùng lúc, nhưng Application sync trước khi Project được tạo.
+**Nguyên nhân:** Application sync trước khi AppProject được tạo xong.
 
-**Fix:** Sync lại root-app sau 30 giây:
+**Fix:** Đợi 30 giây rồi sync lại:
 
 ```bash
 argocd app sync root-app
@@ -259,16 +237,52 @@ argocd app sync root-app
 
 ---
 
-### ArgoCD server CrashLoopBackOff sau khi apply patch
+### SharedResourceWarning — resource bị quản lý bởi 2 app
 
-File [argocd-server-patch.yaml](applications/platform/argocd/manifests/argocd-server-patch.yaml) thêm flag `--insecure` để ArgoCD server chạy HTTP thay vì HTTPS (cần thiết khi Traefik xử lý TLS bên ngoài).
+```
+IngressRouteTCP/argocd-server is part of applications argocd/root-app and argocd-ingress
+```
 
-Nếu patch chưa được apply, ArgoCD ingress sẽ bị redirect loop. Kiểm tra:
+**Nguyên nhân:** `root-app` recurse vào thư mục `manifests/` và đọc luôn `IngressRouteTCP`.
+
+**Fix:** Đảm bảo `root-app.yaml` exclude đúng:
+
+```yaml
+directory:
+  recurse: true
+  exclude: '{bootstrap/**,**/chart/**,**/manifests/**}'
+```
+
+Apply lại:
 
 ```bash
-kubectl get deployment argocd-server -n argocd -o jsonpath='{.spec.template.spec.containers[0].args}'
-# Kết quả phải có: --insecure
+kubectl apply -f argocd/bootstrap/root-app.yaml
 ```
+
+---
+
+### Browser không vào được https://argocd.local:7443
+
+**Kiểm tra argocd-server không chạy `--insecure`:**
+
+```bash
+kubectl get deployment argocd-server -n argocd \
+  -o jsonpath='{.spec.template.spec.containers[0].args}'
+# Kết quả đúng: ["/usr/local/bin/argocd-server"]
+# Nếu có --insecure → fix bên dưới
+```
+
+**Fix — xoá flag `--insecure`:**
+
+```bash
+kubectl patch deployment argocd-server -n argocd --type=json \
+  -p='[{"op":"replace","path":"/spec/template/spec/containers/0/args","value":["/usr/local/bin/argocd-server"]}]'
+
+kubectl rollout status deployment/argocd-server -n argocd
+```
+
+> Với `IngressRouteTCP passthrough`, argocd-server phải serve HTTPS native.  
+> Flag `--insecure` khiến server serve plain HTTP → Traefik forward TLS bytes vào HTTP server → connection reset.
 
 ---
 
@@ -277,21 +291,22 @@ kubectl get deployment argocd-server -n argocd -o jsonpath='{.spec.template.spec
 ```
 argocd/
 ├── bootstrap/
-│   └── root-app.yaml          # App of Apps — apply 1 lần duy nhất
+│   ├── install.sh       # Script tự động hoá bootstrap
+│   ├── install.yaml     # ArgoCD stable manifest (local copy)
+│   └── root-app.yaml    # App of Apps — apply 1 lần duy nhất
 ├── projects/
-│   ├── platform-project.yaml  # Project cho Traefik, ArgoCD ingress
-│   └── ecommerce-project.yaml # Project cho các app ecommerce
+│   ├── platform-project.yaml
+│   └── ecommerce-project.yaml
 └── applications/
     ├── platform/
     │   ├── argocd/
-    │   │   ├── application.yaml          # Quản lý ArgoCD ingress
+    │   │   ├── application.yaml   # Quản lý ArgoCD ingress
     │   │   └── manifests/
-    │   │       ├── ingress.yaml          # Ingress HTTP + HTTPS cho ArgoCD
-    │   │       └── argocd-server-patch.yaml  # Patch --insecure flag
+    │   │       └── ingress.yaml   # IngressRouteTCP passthrough argocd.local
     │   └── traefik/
-    │       ├── application.yaml          # Quản lý Traefik
-    │       ├── values.yaml               # Helm values cho Traefik
-    │       └── chart/                    # Traefik Helm chart
+    │       ├── application.yaml
+    │       ├── values.yaml
+    │       └── chart/
     └── ecommerce/
         ├── backend/application.yaml
         └── frontend/application.yaml
