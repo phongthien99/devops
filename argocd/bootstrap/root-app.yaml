@@ -9,7 +9,7 @@ spec:
   project: default
   source:
     repoURL: http://gitea:3000/giangnt/gitops.git
-    targetRevision: main
+    targetRevision: master
     path: argocd
     directory:
       recurse: true

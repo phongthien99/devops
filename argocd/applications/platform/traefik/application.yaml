@@ -7,7 +7,7 @@ spec:
   project: platform
   source:
     repoURL: http://gitea:3000/giangnt/gitops.git
-    targetRevision: main
+    targetRevision: master
     path: argocd/applications/platform/traefik/chart
     helm:
       values: |
