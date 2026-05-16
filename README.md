@@ -72,7 +72,7 @@ docker network create devops
 
 ```bash
 # 1. Git server
-cd docker-compose/gittea
+cd docker-compose/gitea
 docker compose up -d
 
 # 2. Container registry
@@ -225,6 +225,6 @@ steps:
 
 ```bash
 cd docker-compose/woodpecker && docker compose down
-cd ../gittea && docker compose down
+cd ../gitea && docker compose down
 cd ../zot && docker compose down
 ```

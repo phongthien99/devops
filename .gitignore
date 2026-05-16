@@ -1,5 +1,5 @@
 # Gitea runtime data
-docker-compose/gittea/gitea/
+docker-compose/gitea/gitea/
 
 # Zot registry data (image layers, sessions)
 docker-compose/zot/data/
