@@ -1,16 +1,14 @@
 apiVersion: argoproj.io/v1alpha1
 kind: AppProject
 metadata:
-  name: ecommerce
+  name: demo
   namespace: argocd
 spec:
-  description: Ecommerce application project
+  description: Demo applications project
   sourceRepos:
     - '*'
   destinations:
-    - namespace: ecommerce-backend
-      server: https://kubernetes.default.svc
-    - namespace: ecommerce-frontend
+    - namespace: demo
       server: https://kubernetes.default.svc
   clusterResourceWhitelist:
     - group: '*'
