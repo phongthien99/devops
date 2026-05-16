@@ -1,0 +1,29 @@
+apiVersion: k3d.io/v1alpha5
+kind: Simple
+metadata:
+  name: simple
+servers: 1
+agents: 2
+network: devops
+ports:
+  - port: 7080:80
+    nodeFilters:
+      - loadbalancer
+  - port: 7443:443
+    nodeFilters:
+      - loadbalancer
+  - port: 9001:32410    # <-- portainer agent
+    nodeFilters:
+      - loadbalancer
+options:
+  k3d:
+    wait: true
+    timeout: "60s"
+  k3s:
+    extraArgs:
+      - arg: --disable=traefik
+        nodeFilters:
+          - server:*
+  kubeconfig:
+    updateDefaultKubeconfig: true
+    switchCurrentContext: true

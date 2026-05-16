@@ -1,0 +1,50 @@
+services:
+  woodpecker-server:
+    image: woodpeckerci/woodpecker-server:v3.14.1
+    container_name: woodpecker-server
+
+    ports:
+      - "8000:8000"
+
+    environment:
+      WOODPECKER_OPEN: "true"
+      WOODPECKER_HOST: "http://woodpecker-server:8000"
+      WOODPECKER_GITEA: "true"
+      WOODPECKER_GITEA_URL: "http://gitea:3000"
+      WOODPECKER_ADMIN: "admin"
+      WOODPECKER_GITEA_CLIENT: "298a82d5-7e8b-4560-b944-3faac0f88603"
+      WOODPECKER_GITEA_SECRET: "gto_prfaiisfbaizoank6a3dnn74vlxkqcxos3ybid3ucxggyl42yzlq"
+
+      WOODPECKER_SECRET: "admin@123"
+
+    volumes:
+      - woodpecker-server:/var/lib/woodpecker
+
+    networks:
+      - devops
+
+  woodpecker-agent:
+    image: woodpeckerci/woodpecker-agent:v3.14.1
+    container_name: woodpecker-agent
+
+    depends_on:
+      - woodpecker-server
+
+    environment:
+      WOODPECKER_SERVER: woodpecker-server:9000
+      WOODPECKER_USERNAME: demo
+      WOODPECKER_AGENT_SECRET: WXW3RGHGCBB6ZYAILAN27BWJKV3LOB2VYSVWUPJCNMLC74XTMR7Q====
+      WOODPECKER_MAX_WORKFLOWS: 1
+      WOODPECKER_BACKEND_DOCKER_NETWORK: devops
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+
+    networks:
+      - devops
+
+volumes:
+  woodpecker-server:
+
+networks:
+  devops:
+    external: true

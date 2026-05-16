@@ -1,0 +1,21 @@
+services:
+  gitea:
+    image: gitea/gitea:latest
+    container_name: gitea
+    ports:
+      - "3000:3000"
+      - "2222:22"
+    environment:
+      USER_UID: 1000
+      USER_GID: 1000
+      GITEA__server__ROOT_URL: http://gitea:3000/
+      GITEA__webhook__ALLOWED_HOST_LIST: woodpecker-server
+    volumes:
+      - ./gitea:/data
+    networks:
+      - devops
+
+networks:
+  devops:
+    external: true
+

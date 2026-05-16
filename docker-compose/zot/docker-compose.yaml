@@ -1,0 +1,24 @@
+services:
+  zot:
+    image: ghcr.io/project-zot/zot:latest
+    container_name: zot
+
+    ports:
+      - "5000:5000"
+
+    volumes:
+      - ./data:/var/lib/registry
+      - ./config:/etc/zot
+      - ./certs:/etc/zot/certs:ro
+      - ./auth:/etc/zot/auth:ro
+
+    command: serve /etc/zot/config.json
+
+    restart: unless-stopped
+
+    networks:
+      - devops
+
+networks:
+  devops:
+    external: true
