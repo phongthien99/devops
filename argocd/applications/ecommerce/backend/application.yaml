@@ -6,7 +6,7 @@ metadata:
 spec:
   project: ecommerce
   source:
-    repoURL: http://gitea:3000/devops/gitops.git
+    repoURL: http://gitea:3000/giangnt/gitops.git
     targetRevision: main
     path: argocd/applications/ecommerce/backend/chart
     helm:
