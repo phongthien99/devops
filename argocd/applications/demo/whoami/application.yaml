@@ -1,23 +1,49 @@
 apiVersion: argoproj.io/v1alpha1
-kind: Application
+kind: ApplicationSet
 metadata:
   name: whoami
   namespace: argocd
 spec:
-  project: demo
-  source:
-    repoURL: http://gitea:3000/giangnt/gitops.git
-    targetRevision: master
-    path: argocd/applications/demo/whoami/chart
-    helm:
-      valueFiles:
-        - ../values.yaml
-  destination:
-    server: https://kubernetes.default.svc
-    namespace: demo
-  syncPolicy:
-    automated:
-      prune: true
-      selfHeal: true
-    syncOptions:
-      - CreateNamespace=true
+  generators:
+    - list:
+        elements:
+          # DEV — tracks develop branch, auto synced
+          - env: dev
+            revision: develop
+            valuesFile: values-dev.yaml
+            namespace: whoami-dev
+
+          # Staging — pinned to tag, promoted by updating revision here
+          - env: staging
+            revision: v1.0.0
+            valuesFile: values-staging.yaml
+            namespace: whoami-staging
+
+          # Prod — pinned to tag, promoted by updating revision here
+          - env: prod
+            revision: v1.0.0
+            valuesFile: values-prod.yaml
+            namespace: whoami-prod
+
+  template:
+    metadata:
+      name: "whoami-{{env}}"
+    spec:
+      project: demo
+      source:
+        repoURL: http://gitea:3000/giangnt/gitops.git
+        targetRevision: "{{revision}}"
+        path: argocd/applications/demo/whoami/chart
+        helm:
+          valueFiles:
+            - values.yaml
+            - "{{valuesFile}}"
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: "{{namespace}}"
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true

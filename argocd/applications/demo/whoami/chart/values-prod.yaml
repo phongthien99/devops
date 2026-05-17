@@ -1,0 +1,7 @@
+replicaCount: 2
+
+image:
+  tag: v1.0.0
+
+ingress:
+  host: whoami.local

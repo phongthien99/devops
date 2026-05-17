@@ -1,0 +1,5 @@
+image:
+  tag: latest
+
+ingress:
+  host: whoami-dev.local
