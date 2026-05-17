@@ -4,6 +4,8 @@ metadata:
   name: whoami
   namespace: argocd
 spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
   generators:
     - list:
         elements:
@@ -12,38 +14,43 @@ spec:
             revision: develop
             valuesFile: values-dev.yaml
             namespace: whoami-dev
+            autoSync: true
 
-          # Staging — pinned to tag, promoted by updating revision here
+          # Staging — pinned to tag, auto synced
           - env: staging
             revision: v1.1.0
             valuesFile: values-staging.yaml
             namespace: whoami-staging
+            autoSync: true
 
-          # Prod — pinned to tag, promoted by updating revision here
+          # Prod — pinned to tag, MANUAL sync only
           - env: prod
             revision: v1.1.0
             valuesFile: values-prod.yaml
             namespace: whoami-prod
+            autoSync: false
 
   template:
     metadata:
-      name: "whoami-{{env}}"
+      name: "whoami-{{.env}}"
     spec:
       project: demo
       source:
         repoURL: http://gitea:3000/giangnt/gitops.git
-        targetRevision: "{{revision}}"
+        targetRevision: "{{.revision}}"
         path: argocd/applications/demo/whoami/chart
         helm:
           valueFiles:
             - ../values.yaml
-            - "../{{valuesFile}}"
+            - "../{{.valuesFile}}"
       destination:
         server: https://kubernetes.default.svc
-        namespace: "{{namespace}}"
+        namespace: "{{.namespace}}"
       syncPolicy:
+        {{- if .autoSync }}
         automated:
           prune: true
           selfHeal: true
+        {{- end }}
         syncOptions:
           - CreateNamespace=true
