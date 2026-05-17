@@ -414,22 +414,31 @@ git push origin feature/ten-tinh-nang
 ### 2. Promote lên staging/prod
 
 ```bash
-# Bước 1 — Tạo PR develop → master, chờ approve và merge
-
-# Bước 2 — Đánh tag trên master
+# Bước 1 — Merge develop → master (tạo PR, chờ approve)
 git checkout master
 git pull origin master
-git tag v1.2.0
-git push origin v1.2.0
 
-# Bước 3 — Cập nhật revision trong application.yaml
+# Bước 2 — Cập nhật values phù hợp với prod/staging
+# Sửa image tag trong values-staging.yaml và values-prod.yaml
+# Ví dụ: tag: latest → tag: v1.2.0
+git add argocd/applications/demo/whoami/values-staging.yaml
+git add argocd/applications/demo/whoami/values-prod.yaml
+git commit -m "chore: bump image tag to v1.2.0 for staging and prod"
+
+# Bước 3 — Đánh tag release trên master
+git tag v1.2.0
+git push origin master --tags
+
+# Bước 4 — Cập nhật revision trong application.yaml
 # Sửa revision: v1.1.0 → v1.2.0 cho env muốn promote
-# Commit và push
 git add argocd/applications/demo/whoami/application.yaml
 git commit -m "chore: promote staging and prod to v1.2.0"
 git push origin master
 
-# ArgoCD tự detect thay đổi và sync
+# staging tự sync (autoSync: true)
+# prod cần sync thủ công: vào ArgoCD UI → whoami-prod → Sync
+# hoặc dùng CLI:
+argocd app sync whoami-prod
 ```
 
 ---
