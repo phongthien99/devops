@@ -365,4 +365,167 @@ App mẫu để test Ingress, deploy flow, GitOps hoạt động đúng chưa.
 **`whoami/`**
 - Deploy container `traefik/whoami` — trả về thông tin request (IP, header, hostname)
 - Dùng để verify Traefik routing hoạt động đúng
-- Raw manifest (không dùng Helm): `Deployment` + `Service` + `Ingress`
+- ApplicationSet với 3 env: `whoami-dev`, `whoami-staging`, `whoami-prod`
+
+---
+
+## Quy trình GitOps CD
+
+### Cấu trúc file (whoami làm ví dụ)
+
+```
+whoami/
+  application.yaml      ← ApplicationSet quản lý 3 env
+  values.yaml           ← base config dùng chung
+  values-dev.yaml       ← delta: dev (image latest, host dev)
+  values-staging.yaml   ← delta: staging (image tag cụ thể)
+  values-prod.yaml      ← delta: prod (replicas 2, image tag cụ thể)
+  chart/
+    values.yaml         ← stub rỗng (Helm yêu cầu)
+    templates/
+```
+
+### Nguyên tắc
+
+| Branch | Env | Sync |
+|--------|-----|------|
+| `develop` | `whoami-dev` | Tự động — merge là deploy ngay |
+| tag `vX.Y.Z` | `whoami-staging` | Thủ công — cập nhật `revision` trong ApplicationSet |
+| tag `vX.Y.Z` | `whoami-prod` | Thủ công — cập nhật `revision` trong ApplicationSet |
+
+---
+
+### 1. Phát triển tính năng mới
+
+```bash
+# Tạo feature branch từ develop
+git checkout develop
+git checkout -b feature/ten-tinh-nang
+
+# Làm việc, commit...
+git push origin feature/ten-tinh-nang
+
+# Tạo PR: feature → develop
+# Sau khi merge, ArgoCD tự sync whoami-dev
+```
+
+---
+
+### 2. Promote lên staging/prod
+
+```bash
+# Bước 1 — Tạo PR develop → master, chờ approve và merge
+
+# Bước 2 — Đánh tag trên master
+git checkout master
+git pull origin master
+git tag v1.2.0
+git push origin v1.2.0
+
+# Bước 3 — Cập nhật revision trong application.yaml
+# Sửa revision: v1.1.0 → v1.2.0 cho env muốn promote
+# Commit và push
+git add argocd/applications/demo/whoami/application.yaml
+git commit -m "chore: promote staging and prod to v1.2.0"
+git push origin master
+
+# ArgoCD tự detect thay đổi và sync
+```
+
+---
+
+### 3. Rollback
+
+```bash
+# Chỉ cần đổi revision về tag cũ trong application.yaml
+# staging: v1.2.0 → v1.1.0
+git add argocd/applications/demo/whoami/application.yaml
+git commit -m "revert: rollback prod to v1.1.0"
+git push origin master
+```
+
+---
+
+### 4. Thêm app mới
+
+**Bước 1** — Tạo thư mục tương tự `whoami/`:
+
+```
+applications/demo/myapp/
+  application.yaml
+  values.yaml
+  values-dev.yaml
+  values-staging.yaml
+  values-prod.yaml
+  chart/
+    Chart.yaml
+    templates/
+    values.yaml
+```
+
+**Bước 2** — `application.yaml` dùng template ApplicationSet:
+
+```yaml
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: myapp
+  namespace: argocd
+spec:
+  generators:
+    - list:
+        elements:
+          - env: dev
+            revision: develop
+            valuesFile: values-dev.yaml
+            namespace: myapp-dev
+          - env: staging
+            revision: v1.0.0
+            valuesFile: values-staging.yaml
+            namespace: myapp-staging
+          - env: prod
+            revision: v1.0.0
+            valuesFile: values-prod.yaml
+            namespace: myapp-prod
+  template:
+    metadata:
+      name: "myapp-{{env}}"
+    spec:
+      project: demo
+      source:
+        repoURL: http://gitea:3000/giangnt/gitops.git
+        targetRevision: "{{revision}}"
+        path: argocd/applications/demo/myapp/chart
+        helm:
+          valueFiles:
+            - ../values.yaml
+            - "../{{valuesFile}}"
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: "{{namespace}}"
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true
+```
+
+**Bước 3** — Push lên master, ArgoCD tự tạo app.
+
+---
+
+### Lưu ý quan trọng
+
+**Khi tạo branch mới** phải merge master vào trước, nếu không branch thiếu file values mới nhất:
+
+```bash
+git checkout develop
+git merge master
+git push origin develop
+```
+
+**Thứ tự valueFiles quan trọng** — file sau ghi đè file trước:
+1. `chart/values.yaml` — Helm default (stub)
+2. `../values.yaml` — base config chung
+3. `../values-<env>.yaml` — delta của từng env
