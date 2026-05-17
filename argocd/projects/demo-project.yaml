@@ -10,6 +10,8 @@ spec:
   destinations:
     - namespace: demo
       server: https://kubernetes.default.svc
+    - namespace: whoami-*
+      server: https://kubernetes.default.svc
   clusterResourceWhitelist:
     - group: '*'
       kind: '*'
