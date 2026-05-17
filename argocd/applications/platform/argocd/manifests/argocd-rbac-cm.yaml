@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: argocd-rbac-cm
+  namespace: argocd
+data:
+  policy.default: role:''
+  policy.csv: |
+    p, role:demo-viewer, applications, get, demo/*, allow
+    p, role:demo-viewer, projects, get, demo, allow
+    g, demo-viewer, role:demo-viewer

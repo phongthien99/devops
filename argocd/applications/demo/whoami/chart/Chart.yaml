@@ -1,0 +1,6 @@
+apiVersion: v2
+name: whoami
+description: A simple HTTP echo service for testing ingress and routing
+type: application
+version: 0.1.0
+appVersion: "latest"

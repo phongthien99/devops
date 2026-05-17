@@ -8,7 +8,10 @@ spec:
   source:
     repoURL: http://gitea:3000/giangnt/gitops.git
     targetRevision: master
-    path: argocd/applications/demo/whoami/manifests
+    path: argocd/applications/demo/whoami/chart
+    helm:
+      valueFiles:
+        - ../values.yaml
   destination:
     server: https://kubernetes.default.svc
     namespace: demo
