@@ -15,13 +15,13 @@ spec:
 
           # Staging — pinned to tag, promoted by updating revision here
           - env: staging
-            revision: v1.0.0
+            revision: v1.1.0
             valuesFile: values-staging.yaml
             namespace: whoami-staging
 
           # Prod — pinned to tag, promoted by updating revision here
           - env: prod
-            revision: v1.0.0
+            revision: v1.1.0
             valuesFile: values-prod.yaml
             namespace: whoami-prod
 
