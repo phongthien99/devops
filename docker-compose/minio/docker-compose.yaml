@@ -19,12 +19,13 @@ services:
       timeout: 10s
       retries: 3
     networks:
-      - minio-net
+        - devops
 
 volumes:
   minio-data:
 
-networks:
-  minio-net:
-    driver: bridge
+  
 
+networks:
+  devops:
+    external: true
