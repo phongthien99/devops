@@ -2,7 +2,7 @@
 # This is a YAML-formatted file.
 # Declare variables to be passed into your templates.
 image:
-  registry: "10.200.2.96:5000"
+  registry: "quay.io"
   repository: prometheus/node-exporter
   # Overrides the image tag whose default is {{ printf "v%s" .Chart.AppVersion }}
   tag: ""
@@ -44,7 +44,7 @@ kubeRBACProxy:
     {}
     # VARIABLE: value
   image:
-    registry: "10.200.2.96:5000"
+    registry: "quay.io"
     repository: brancz/kube-rbac-proxy
     tag: v0.18.1
     sha: ""
