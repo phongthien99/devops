@@ -82,3 +82,17 @@ updateStrategy:
 # ServiceMonitor for Prometheus scraping
 serviceMonitor:
   enabled: false
+
+# Init container to increase kernel file descriptor limits
+initContainers:
+  - name: init-sysctl
+    image: busybox
+    securityContext:
+      privileged: true
+    command:
+      - sh
+      - -c
+      - |
+        sysctl -w fs.file-max=2000000
+        sysctl -w fs.inotify.max_user_watches=1048576
+        sysctl -w fs.inotify.max_user_instances=512
