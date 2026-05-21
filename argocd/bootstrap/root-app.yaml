@@ -13,7 +13,7 @@ spec:
     path: argocd
     directory:
       recurse: true
-      exclude: '{bootstrap/**,**/chart/**,**/charts/**,**/manifests/**,**/ci/**,**/crds/**}'
+      exclude: '{bootstrap/**,**/chart/**,**/charts/**,**/manifests/**,**/ci/**,**/crds/**,**/values*.yaml}'
   destination:
     server: https://kubernetes.default.svc
     namespace: argocd
