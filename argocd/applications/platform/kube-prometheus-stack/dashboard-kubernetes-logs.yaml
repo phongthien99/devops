@@ -1,17 +1,10 @@
-{{- if and (or .Values.grafana.enabled .Values.grafana.forceDeployDashboards) .Values.grafana.defaultDashboardsEnabled }}
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  namespace: {{ template "kube-prometheus-stack-grafana.namespace" . }}
-  name: {{ printf "%s-%s" (include "kube-prometheus-stack.fullname" $) "kubernetes-logs" | trunc 63 | trimSuffix "-" }}
-  annotations:
-{{ toYaml .Values.grafana.sidecar.dashboards.annotations | indent 4 }}
+  name: grafana-dashboard-kubernetes-logs
+  namespace: monitoring
   labels:
-    {{- if $.Values.grafana.sidecar.dashboards.label }}
-    {{ $.Values.grafana.sidecar.dashboards.label }}: {{ ternary $.Values.grafana.sidecar.dashboards.labelValue "1" (not (empty $.Values.grafana.sidecar.dashboards.labelValue)) | quote }}
-    {{- end }}
-    app: {{ template "kube-prometheus-stack.name" $ }}-grafana
-{{ include "kube-prometheus-stack.labels" $ | indent 4 }}
+    grafana_dashboard: "1"
 data:
   kubernetes-logs.json: |-
     {
@@ -58,7 +51,7 @@ data:
               "datasource": { "type": "loki", "uid": "loki" },
               "editorMode": "code",
               "expr": "sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", container=~\"$container\"} |~ \"$search\" [$__interval])) by (pod)",
-              "legendFormat": "{{ "{{pod}}" }}",
+              "legendFormat": "{{pod}}",
               "queryType": "range",
               "refId": "A"
             }
@@ -167,4 +160,3 @@ data:
       "uid": "kubernetes-logs",
       "version": 1
     }
-{{- end }}
