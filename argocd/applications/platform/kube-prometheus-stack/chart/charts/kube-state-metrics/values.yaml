@@ -1,7 +1,7 @@
 # Default values for kube-state-metrics.
 prometheusScrape: true
 image:
-  registry: "10.200.2.96:5000"
+  registry: "registry.k8s.io"
   repository: kube-state-metrics/kube-state-metrics
   # If unset use v + .Charts.appVersion
   tag: ""
@@ -105,7 +105,7 @@ rbac:
 kubeRBACProxy:
   enabled: false
   image:
-    registry: "10.200.2.96:5000"
+    registry: "quay.io"
     repository: brancz/kube-rbac-proxy
     tag: v0.18.0
     sha: ""

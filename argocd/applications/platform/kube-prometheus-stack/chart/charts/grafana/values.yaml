@@ -96,7 +96,7 @@ livenessProbe:
 
 image:
   # -- The Docker registry
-  registry: "10.200.2.96:5000"
+  registry: "docker.io"
   # -- Docker image repository
   repository: grafana/grafana
   # Overrides the Grafana image tag whose default is the chart appVersion
@@ -120,7 +120,7 @@ testFramework:
   # hookType: test
   image:
     # -- The Docker registry
-    registry: "10.200.2.96:5000"
+    registry: "docker.io"
     repository: bats/bats
     tag: "v1.4.1"
   imagePullPolicy: IfNotPresent
@@ -185,7 +185,7 @@ extraLabels: {}
 
 downloadDashboardsImage:
   # -- The Docker registry
-  registry: "10.200.2.96:5000"
+  registry: "docker.io"
   repository: curlimages/curl
   tag: 7.85.0
   sha: ""
@@ -457,7 +457,7 @@ initChownData:
   ##
   image:
     # -- The Docker registry
-    registry: "10.200.2.96:5000"
+    registry: "docker.io"
     repository: library/busybox
     tag: "1.31.1"
     sha: ""
@@ -938,7 +938,7 @@ smtp:
 sidecar:
   image:
     # -- The Docker registry
-    registry: "10.200.2.96:5000"
+    registry: "docker.io"
     repository: kiwigrid/k8s-sidecar
     tag: 1.28.0
     sha: ""
@@ -1337,7 +1337,7 @@ imageRenderer:
   renderingCallbackURL: ""
   image:
     # -- The Docker registry
-    registry: "10.200.2.96:5000"
+    registry: "docker.io"
     # image-renderer Image repository
     repository: grafana/grafana-image-renderer
     # image-renderer Image tag
