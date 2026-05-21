@@ -8,10 +8,10 @@ spec:
   source:
     repoURL: http://gitea:3000/giangnt/gitops.git
     targetRevision: master
-    path: argocd/applications/platform/kube-state-metrics
+    path: argocd/applications/platform/kube-state-metrics/chart
     helm:
       valueFiles:
-        - values.yaml
+        - ../values.yaml
   destination:
     server: https://kubernetes.default.svc
     namespace: monitoring
