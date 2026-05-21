@@ -11,7 +11,7 @@ spec:
     path: argocd/applications/platform/kube-state-metrics/chart
     helm:
       valueFiles:
-        - ../values.yaml
+        - values.yaml
   destination:
     server: https://kubernetes.default.svc
     namespace: monitoring
