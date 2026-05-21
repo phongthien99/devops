@@ -58,7 +58,7 @@ data:
               "datasource": { "type": "loki", "uid": "loki" },
               "editorMode": "code",
               "expr": "sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", container=~\"$container\"} |~ \"$search\" [$__interval])) by (pod)",
-              "legendFormat": "{{pod}}",
+              "legendFormat": "{{ "{{pod}}" }}",
               "queryType": "range",
               "refId": "A"
             }
