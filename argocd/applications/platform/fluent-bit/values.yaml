@@ -1,13 +1,13 @@
 # Loki connection settings
 loki:
-  serviceName: loki-gateway.default.svc.cluster.local
+  serviceName: loki-gateway.logging.svc.cluster.local
   servicePort: 80
   serviceScheme: http
   servicePath: /loki/api/v1/push
 
 # Config - set tenantID
 config:
-  tenantID: demo
+  tenantID: ""
   port: 2020
   batchWait: 1
   batchSize: 1048576

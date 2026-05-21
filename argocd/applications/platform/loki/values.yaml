@@ -1,0 +1,74 @@
+loki:
+  deploymentMode: Distributed
+
+  auth_enabled: false
+
+  commonConfig:
+    replication_factor: 1
+
+  storage:
+    type: s3
+    bucketNames:
+      chunks: loki-chunks
+      ruler: loki-ruler
+    s3:
+      endpoint: http://minio-s3:9000
+      region: us-east-1
+      accessKeyId: minioadmin
+      secretAccessKey: minioadmin
+      s3ForcePathStyle: true
+      insecure: true
+
+  schemaConfig:
+    configs:
+      - from: "2024-01-01"
+        store: tsdb
+        object_store: s3
+        schema: v13
+        index:
+          prefix: loki_index_
+          period: 24h
+
+ingester:
+  replicas: 1
+
+distributor:
+  replicas: 1
+
+querier:
+  replicas: 1
+
+queryFrontend:
+  replicas: 1
+
+queryScheduler:
+  enabled: true
+  replicas: 1
+
+compactor:
+  enabled: true
+  replicas: 1
+
+indexGateway:
+  enabled: true
+  replicas: 1
+
+gateway:
+  enabled: true
+  replicas: 1
+
+promtail:
+  enabled: false
+
+bloomCompactor:
+  replicas: 0
+bloomGateway:
+  replicas: 0
+singleBinary:
+  replicas: 0
+read:
+  replicas: 0
+write:
+  replicas: 0
+backend:
+  replicas: 0
