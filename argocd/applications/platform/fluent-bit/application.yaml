@@ -11,7 +11,7 @@ spec:
     path: argocd/applications/platform/fluent-bit/chart
     helm:
       valueFiles:
-        - values.yaml
+        - ../values.yaml
   destination:
     server: https://kubernetes.default.svc
     namespace: logging

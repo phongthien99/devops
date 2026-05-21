@@ -1,0 +1,84 @@
+# Loki connection settings
+loki:
+  serviceName: loki-gateway.default.svc.cluster.local
+  servicePort: 80
+  serviceScheme: http
+  servicePath: /loki/api/v1/push
+
+# Config - set tenantID
+config:
+  tenantID: demo
+  port: 2020
+  batchWait: 1
+  batchSize: 1048576
+
+# Image configuration
+image:
+  repository: grafana/fluent-bit-plugin-loki
+  tag: latest
+  pullPolicy: IfNotPresent
+
+# Resources
+resources:
+  limits:
+    cpu: 200m
+    memory: 256Mi
+  requests:
+    cpu: 100m
+    memory: 128Mi
+
+# Service account
+serviceAccount:
+  create: true
+  name: fluent-bit
+
+# RBAC
+rbac:
+  create: true
+  nodeAccess: true
+
+# DaemonSet configuration
+kind: DaemonSet
+
+# Pod annotations
+podAnnotations:
+  prometheus.io/scrape: "true"
+  prometheus.io/port: "2020"
+  prometheus.io/path: /api/v1/metrics/prometheus
+
+# Tolerations
+tolerations:
+  - key: node-role.kubernetes.io/master
+    operator: Exists
+    effect: NoSchedule
+  - operator: "Exists"
+    effect: "NoExecute"
+  - operator: "Exists"
+    effect: "NoSchedule"
+
+# Security context
+securityContext:
+  privileged: true
+  runAsUser: 0
+  allowPrivilegeEscalation: true
+
+# Pod security context
+podSecurityContext:
+  fsGroup: 0
+
+# Host network
+hostNetwork: false
+dnsPolicy: ClusterFirst
+
+# Priority class
+priorityClassName: system-node-critical
+
+# Update strategy
+updateStrategy:
+  type: RollingUpdate
+  rollingUpdate:
+    maxUnavailable: 1
+
+# ServiceMonitor for Prometheus scraping
+serviceMonitor:
+  enabled: false
