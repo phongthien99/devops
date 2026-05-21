@@ -36,6 +36,7 @@ serviceAccount:
 rbac:
   create: true
   nodeAccess: true
+  pspEnabled: false
 
 # DaemonSet configuration
 kind: DaemonSet
