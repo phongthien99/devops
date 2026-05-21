@@ -224,7 +224,7 @@ global:
 
   ## Global image registry to use if it needs to be overriden for some specific use cases (e.g local registries, custom images, ...)
   ##
-  imageRegistry: "10.200.2.96:5000"
+  imageRegistry: ""
 
   ## Reference to one or more secrets to be used when pulling images
   ## ref: https://kubernetes.io/docs/tasks/configure-pod-container/pull-image-private-registry/
@@ -692,7 +692,7 @@ alertmanager:
     ## Image of Alertmanager
     ##
     image:
-      registry: "10.200.2.96:5000"
+      registry: "quay.io"
       repository: prometheus/alertmanager
       tag: v0.27.0
       sha: ""
@@ -2467,7 +2467,7 @@ prometheusOperator:
       ## Prometheus-operator webhook image
       ##
       image:
-        registry: "10.200.2.96:5000"
+        registry: "quay.io"
         repository: prometheus-operator/admission-webhook
         # if not set appVersion field from Chart.yaml is used
         tag: ""
@@ -2579,7 +2579,7 @@ prometheusOperator:
     patch:
       enabled: true
       image:
-        registry: "10.200.2.96:5000"
+        registry: "registry.k8s.io"
         repository: ingress-nginx/kube-webhook-certgen
         tag: v20221220-controller-v1.5.1-58-g787ea74b6
         sha: ""
@@ -2949,7 +2949,7 @@ prometheusOperator:
   ## Prometheus-operator image
   ##
   image:
-    registry: "10.200.2.96:5000"
+    registry: "quay.io"
     repository: prometheus-operator/prometheus-operator
     # if not set appVersion field from Chart.yaml is used
     tag: ""
@@ -2976,7 +2976,7 @@ prometheusOperator:
   ##
   prometheusConfigReloader:
     image:
-      registry: "10.200.2.96:5000"
+      registry: "quay.io"
       repository: prometheus-operator/prometheus-config-reloader
       # if not set appVersion field from Chart.yaml is used
       tag: ""
@@ -2997,7 +2997,7 @@ prometheusOperator:
   ## Thanos side-car image when configured
   ##
   thanosImage:
-    registry: "10.200.2.96:5000"
+    registry: "quay.io"
     repository: thanos/thanos
     tag: v0.37.0
     sha: ""
@@ -3623,7 +3623,7 @@ prometheus:
     ## Image of Prometheus.
     ##
     image:
-      registry: "10.200.2.96:5000"
+      registry: "quay.io"
       repository: prometheus/prometheus
       tag: v2.55.1
       sha: ""
@@ -4679,7 +4679,7 @@ thanosRuler:
     ## Image of ThanosRuler
     ##
     image:
-      registry: "10.200.2.96:5000"
+      registry: "quay.io"
       repository: thanos/thanos
       tag: v0.37.0
       sha: ""

@@ -26,7 +26,7 @@ global:
   imagePullSecrets: []
   #
   # Allow parent charts to override registry hostname
-  imageRegistry: "10.200.2.96:5002"
+  imageRegistry: ""
 
 # If set to true, this will deploy kube-state-metrics as a StatefulSet and the data
 # will be automatically sharded across <.Values.replicas> pods using the built-in
